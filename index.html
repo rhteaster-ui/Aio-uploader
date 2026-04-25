@@ -4,6 +4,9 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>rhmt_tools - DASHBOARD</title>
+  <meta name="theme-color" content="#111827" />
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="apple-touch-icon" href="./icons/app-icon.svg" />
 
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&family=Plus+Jakarta+Sans:wght@300;400;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
@@ -726,6 +729,31 @@
       .main-wrapper{margin-left:0;width:100%}
       .mobile-toggle{display:inline-flex}
     }
+
+    .history-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+    @media (max-width:900px){.history-grid{grid-template-columns:1fr}}
+    .history-item{
+      border:1px solid var(--border);
+      border-radius:14px;
+      padding:12px;
+      background:rgba(248,250,252,0.92);
+      display:flex;gap:12px;
+    }
+    [data-theme="dark"] .history-item{ background: rgba(2,6,23,0.35); }
+    .history-thumb{
+      width:78px;height:78px;border-radius:12px;overflow:hidden;flex:0 0 auto;
+      border:1px solid var(--border);display:grid;place-items:center;background:#0b1220;color:#e2e8f0;
+      font-size:1.3rem;
+    }
+    .history-thumb img{width:100%;height:100%;object-fit:cover}
+    .history-meta{min-width:0;display:flex;flex-direction:column;gap:5px}
+    .history-title{font-size:.92rem;font-weight:900;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .history-sub{font-size:.78rem;color:var(--text-secondary);font-weight:800}
+    .history-link{
+      font-size:.78rem;font-family:'JetBrains Mono',monospace;
+      white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--text-secondary)
+    }
+    .history-actions{display:flex;gap:8px;margin-top:6px}
   </style>
 </head>
 
@@ -778,6 +806,11 @@
       <li class="nav-item" style="margin-top: 10px;">
         <button class="nav-btn" onclick="showTool('settings')">
           <i class="fa-solid fa-gear"></i> Settings
+        </button>
+      </li>
+      <li class="nav-item" style="margin-top: 10px;">
+        <button class="nav-btn" onclick="showTool('history')">
+          <i class="fa-solid fa-clock-rotate-left"></i> History
         </button>
       </li>
 
@@ -880,6 +913,7 @@
               <button class="qa-btn primary" onclick="showTool('img')"><i class="fa-solid fa-image"></i> Img to URL</button>
               <button class="qa-btn" onclick="showTool('vid')"><i class="fa-solid fa-video"></i> Vid to URL</button>
               <button class="qa-btn" onclick="showTool('aud')"><i class="fa-solid fa-music"></i> Aud to URL</button>
+              <button class="qa-btn" onclick="showTool('history')"><i class="fa-solid fa-clock-rotate-left"></i> History</button>
               <button class="qa-btn" onclick="showTool('profile')"><i class="fa-solid fa-user"></i> Profile</button>
             </div>
             <div class="chip-row">
@@ -1129,6 +1163,24 @@
       </div>
     </section>
 
+    <!-- HISTORY -->
+    <section id="historyTool" class="tool-section hidden">
+      <div class="dashboard-card">
+        <div class="card-header">
+          <div class="card-icon"><i class="fa-solid fa-clock-rotate-left"></i></div>
+          <div class="card-title">Riwayat Upload</div>
+        </div>
+        <div class="card-body">
+          <p>Semua riwayat tersimpan lokal di perangkat/browser kamu.</p>
+          <div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap;">
+            <button class="tool-btn" onclick="copyAllHistoryLinks()"><i class="fa-solid fa-copy"></i> Copy Semua Link</button>
+            <button class="tool-btn" onclick="clearHistory()"><i class="fa-solid fa-trash"></i> Hapus Semua</button>
+          </div>
+          <div id="historyList" class="history-grid" style="margin-top:14px;"></div>
+        </div>
+      </div>
+    </section>
+
     <!-- TOOLS -->
     <section id="imgTool" class="tool-section hidden"></section>
     <section id="vidTool" class="tool-section hidden"></section>
@@ -1146,6 +1198,8 @@
           <div>
             <label class="tool-label">Pilih Gambar</label>
             <input id="imgFile" class="tool-input" type="file" accept="image/*" />
+            <label class="tool-label" style="margin-top:10px;">Judul (opsional)</label>
+            <input id="imgTitle" class="tool-input" type="text" maxlength="80" placeholder="Contoh: Foto logo terbaru" />
             <button id="imgUploadBtn" class="tool-btn primary" onclick="uploadImg()">Upload</button>
             <div id="imgStatus" class="tool-status"></div>
 
@@ -1179,6 +1233,8 @@
           <div>
             <label class="tool-label">Pilih Video</label>
             <input id="vidFile" class="tool-input" type="file" accept="video/*" />
+            <label class="tool-label" style="margin-top:10px;">Judul (opsional)</label>
+            <input id="vidTitle" class="tool-input" type="text" maxlength="80" placeholder="Contoh: Demo produk" />
             <button id="vidUploadBtn" class="tool-btn primary" onclick="uploadVid()">Upload</button>
             <div id="vidStatus" class="tool-status"></div>
 
@@ -1212,6 +1268,8 @@
           <div>
             <label class="tool-label">Pilih Audio</label>
             <input id="audFile" class="tool-input" type="file" accept="audio/*" />
+            <label class="tool-label" style="margin-top:10px;">Judul (opsional)</label>
+            <input id="audTitle" class="tool-input" type="text" maxlength="80" placeholder="Contoh: Voice note revisi" />
             <button id="audUploadBtn" class="tool-btn primary" onclick="uploadAud()">Upload</button>
             <div id="audStatus" class="tool-status"></div>
 
@@ -1246,6 +1304,7 @@
     const PREF_THEME = "rhmt_theme";
     const PREF_MOTION = "rhmt_motion";
     const PREF_AUTOCLOSE = "rhmt_autoclose";
+    const HISTORY_KEY = "rhmt_upload_history_v1";
 
     function applyTheme(theme){
       document.documentElement.setAttribute("data-theme", theme);
@@ -1301,13 +1360,14 @@
 
     function showTool(tool){
       closeUploaderDropdown();
-      const sections = ['dashboardTool','profileTool','settingsTool','imgTool','vidTool','audTool'];
+      const sections = ['dashboardTool','profileTool','settingsTool','historyTool','imgTool','vidTool','audTool'];
       sections.forEach(id => document.getElementById(id).classList.add('hidden'));
 
       const map={
         dashboard:{id:'dashboardTool',title:'Dashboard',desc:'Welcome to rhmt_tools management panel'},
         profile:{id:'profileTool',title:'Profile',desc:'Informasi singkat'},
         settings:{id:'settingsTool',title:'Settings',desc:'Pengaturan tampilan dan preferensi'},
+        history:{id:'historyTool',title:'History Upload',desc:'Riwayat URL yang tersimpan di local storage'},
         img:{id:'imgTool',title:'Img to URL',desc:'Upload image via Cloudinary unsigned upload'},
         vid:{id:'vidTool',title:'Vid to URL',desc:'Upload video via Cloudinary unsigned upload'},
         aud:{id:'audTool',title:'Aud to URL',desc:'Upload audio via Cloudinary unsigned upload'},
@@ -1322,6 +1382,7 @@
       if(p) p.textContent=chosen.desc;
 
       if(window.innerWidth<=768 && getAutoClose()) closeSidebar();
+      if(tool === "history") renderHistory();
 
       // redraw trend line when returning to dashboard (layout might change)
       if(tool === "dashboard") setTimeout(drawTrendLine, 50);
@@ -1389,11 +1450,12 @@
       });
     }
 
-    async function uploadCloudinary(file, endpoint){
+    async function uploadCloudinary(file){
       const form=new FormData();
       form.append('file',file);
       form.append('upload_preset',UPLOAD_PRESET);
 
+      const endpoint=`https://api.cloudinary.com/v1_1/${CLOUD_NAME}/auto/upload`;
       const res=await fetch(endpoint,{method:'POST',body:form});
       const json=await res.json();
       if(!res.ok || !json?.secure_url) throw new Error(json?.error?.message || 'Upload gagal.');
@@ -1411,20 +1473,109 @@
       }
     }
 
+    function getHistory(){
+      try{
+        const raw = localStorage.getItem(HISTORY_KEY);
+        const parsed = raw ? JSON.parse(raw) : [];
+        return Array.isArray(parsed) ? parsed : [];
+      }catch(e){
+        return [];
+      }
+    }
+    function saveHistory(items){
+      localStorage.setItem(HISTORY_KEY, JSON.stringify(items.slice(0, 150)));
+    }
+    function addHistoryItem({ type, title, url, fileName }){
+      const items = getHistory();
+      const entry = {
+        id: `${Date.now()}_${Math.random().toString(36).slice(2,8)}`,
+        type,
+        title: (title || "").trim(),
+        url,
+        fileName: fileName || "-",
+        createdAt: new Date().toISOString()
+      };
+      items.unshift(entry);
+      saveHistory(items);
+      renderHistory();
+    }
+    function copyText(value){
+      if(!value) return;
+      if (navigator.clipboard && window.isSecureContext) {
+        navigator.clipboard.writeText(value).catch(()=>{});
+      } else {
+        const ta=document.createElement("textarea");
+        ta.value=value;
+        document.body.appendChild(ta);
+        ta.select();
+        try{ document.execCommand("copy"); }catch(e){}
+        ta.remove();
+      }
+    }
+    function copyHistoryLink(url){ copyText(url); }
+    function copyAllHistoryLinks(){
+      const links = getHistory().map(item=>item.url).filter(Boolean);
+      if(!links.length) return alert("History masih kosong.");
+      copyText(links.join("\n"));
+      alert(`Berhasil menyalin ${links.length} link.`);
+    }
+    function clearHistory(){
+      if(!confirm("Hapus semua history upload?")) return;
+      localStorage.removeItem(HISTORY_KEY);
+      renderHistory();
+    }
+    function escapeHTML(str){
+      return String(str).replace(/[&<>"']/g, (m)=>({
+        "&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"
+      }[m]));
+    }
+    function renderHistory(){
+      const wrap = document.getElementById("historyList");
+      if(!wrap) return;
+      const items = getHistory();
+      if(!items.length){
+        wrap.innerHTML = `<div class="preview-empty">Belum ada history upload.</div>`;
+        return;
+      }
+      wrap.innerHTML = items.map(item=>{
+        const d = new Date(item.createdAt || Date.now());
+        const time = d.toLocaleString("id-ID");
+        const label = item.title || item.fileName || "Tanpa judul";
+        const isImage = item.type === "image";
+        const thumb = isImage
+          ? `<img src="${escapeHTML(item.url)}" alt="preview" loading="lazy" />`
+          : `<i class="fa-solid ${item.type === "video" ? "fa-video" : "fa-music"}"></i>`;
+
+        return `<div class="history-item">
+          <div class="history-thumb">${thumb}</div>
+          <div class="history-meta">
+            <div class="history-title">${escapeHTML(label)}</div>
+            <div class="history-sub">${escapeHTML(item.type.toUpperCase())} • ${escapeHTML(time)}</div>
+            <div class="history-link">${escapeHTML(item.url)}</div>
+            <div class="history-actions">
+              <button class="tool-btn" onclick="copyHistoryLink('${escapeHTML(item.url)}')"><i class="fa-regular fa-copy"></i> Copy</button>
+              <a class="tool-btn" href="${escapeHTML(item.url)}" target="_blank" rel="noopener">Open</a>
+            </div>
+          </div>
+        </div>`;
+      }).join("");
+    }
+
     async function uploadImg(){
       const fileInput=document.getElementById('imgFile');
       const btn=document.getElementById('imgUploadBtn');
       const status=document.getElementById('imgStatus');
       const out=document.getElementById('imgUrl');
       const file=fileInput.files && fileInput.files[0];
+      const title=document.getElementById('imgTitle')?.value || '';
       if(!file) return setStatus(status,'Pilih file gambar dulu.','error');
 
       out.value='';
       setLoading(btn, status, true);
 
       try{
-        const endpoint=`https://api.cloudinary.com/v1_1/${CLOUD_NAME}/image/upload`;
-        out.value=await uploadCloudinary(file, endpoint);
+        out.value=await uploadCloudinary(file);
+        addHistoryItem({ type: "image", title, url: out.value, fileName: file.name });
         setStatus(status,'Upload sukses!','success');
       }catch(err){
         setStatus(status, err.message || 'Terjadi error saat upload.','error');
@@ -1439,14 +1590,15 @@
       const status=document.getElementById('vidStatus');
       const out=document.getElementById('vidUrl');
       const file=fileInput.files && fileInput.files[0];
+      const title=document.getElementById('vidTitle')?.value || '';
       if(!file) return setStatus(status,'Pilih file video dulu.','error');
 
       out.value='';
       setLoading(btn, status, true);
 
       try{
-        const endpoint=`https://api.cloudinary.com/v1_1/${CLOUD_NAME}/video/upload`;
-        out.value=await uploadCloudinary(file, endpoint);
+        out.value=await uploadCloudinary(file);
+        addHistoryItem({ type: "video", title, url: out.value, fileName: file.name });
         setStatus(status,'Upload sukses!','success');
       }catch(err){
         setStatus(status, err.message || 'Terjadi error saat upload.','error');
@@ -1461,14 +1613,15 @@
       const status=document.getElementById('audStatus');
       const out=document.getElementById('audUrl');
       const file=fileInput.files && fileInput.files[0];
+      const title=document.getElementById('audTitle')?.value || '';
       if(!file) return setStatus(status,'Pilih file audio dulu.','error');
 
       out.value='';
       setLoading(btn, status, true);
 
       try{
-        const endpoint=`https://api.cloudinary.com/v1_1/${CLOUD_NAME}/video/upload`;
-        out.value=await uploadCloudinary(file, endpoint);
+        out.value=await uploadCloudinary(file);
+        addHistoryItem({ type: "audio", title, url: out.value, fileName: file.name });
         setStatus(status,'Upload sukses!','success');
       }catch(err){
         setStatus(status, err.message || 'Terjadi error saat upload.','error');
@@ -1678,9 +1831,18 @@
       autoCloseToggle?.addEventListener("change", ()=> applyAutoClose(autoCloseToggle.checked));
     }
 
+    function registerPWA(){
+      if(!('serviceWorker' in navigator)) return;
+      window.addEventListener('load', ()=>{
+        navigator.serviceWorker.register('./sw.js').catch(()=>{});
+      });
+    }
+
     document.addEventListener('DOMContentLoaded', ()=>{
       mountTools();
       initSettingsUI();
+      renderHistory();
+      registerPWA();
       startClock();
       startMetricsFromBackend();  // ✅ replaced preview with backend
       showTool('dashboard');
